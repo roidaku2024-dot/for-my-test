@@ -1,56 +1,288 @@
+
 <!DOCTYPE html>
-<html>
-  <head>
-    <tittle>lar san yal san kyi @Roi Daku @Ma Egg @ညှာတာစိတ်လေးရှိပါဦး မင်းဗုဒ္ဓဘာသာမဟုတ်ဘူးလား</tittle>
-    </head>
-  <body>
-    <h1>MY TEST(Beta test naw blame mal ma kyan nae)</h1>
-    <h2>lar ma san ya</h2>
-    <h3>by Roi Daku</h3>
-    <p>Kyo Sar P lote  pay htar tal blame yin yar thet pan ban mal ဒီးနဲ့ရွှေလိုပဲ ပြောပလိုက်ချင်တယ်</p>
-    <input type="file" id="imageInput" accept="image/*">
-    <button>Upload your photo
-                (နိုပ်လေ)
-    </button>
-    <div>အဆင်ပြေလား</div><textarea></textarea>
-    <span>မင်းလုပ်နိုင်မယ်ဆိုတာငါတို့သိတယ်</span>
-    <button>Download your ugly photo</button>
-    <ol>
-      <li>pawn</li>
-      <li>pig</li>
-      <li>peacock</li>
-    </ol>
-    <ol start = "20">
-      <li>lady bug</li>
-      <li>sigma</li>
-      <li>ligma</li>
-    </ol>
-    <ul>
-      <li>GUchi Noir</li>
-      <li>nah uh</li>
-      <li>kaboom</li>
-      <li>Kablomw</li>
-    </ul>
-    <h1>!U STUPID!</h1>
-    <img src="Cat Throwing Rock.jpeg"/>
-    <h1>give or die</h1>
-    <img src="Pinterest.jpeg"/>
-    <script src="script.js"></script>
-    
-    <a href = "index2.html">Go to index2.html</a>
-    <head>
-      <style>
-        h1 { 
-          color: pink; 
-          font-size: 40px;
-          text-align: central;
-        }
-      </style>
-      <body>
-      <h1>WELCOME TO THE GRACEFUL CELESTIAL</h1>
-    </body>
-    </head>
-    
-    
-  </body>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Myanmar City Life Simulator</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#456b49;
+font-family:Arial,"Noto Sans Myanmar",sans-serif;color:white}
+canvas{display:block}
+#hud{
+ position:absolute;top:12px;left:12px;
+ background:#18251ee8;padding:14px 18px;
+ border:1px solid #ffffff44;border-radius:12px;
+ line-height:1.8;min-width:220px
+}
+#mission{
+ position:absolute;top:12px;right:12px;
+ background:#18251ee8;padding:14px;
+ border-radius:12px;max-width:230px
+}
+#help{
+ position:absolute;bottom:12px;left:12px;
+ background:#18251ee8;padding:12px;border-radius:10px
+}
+#action{
+ position:absolute;bottom:15px;right:15px;
+ padding:14px 25px;border:0;border-radius:12px;
+ background:#e5a83c;font-weight:bold;font-size:17px
+}
+</style>
+</head>
+<body>
+
+<div id="hud">
+<b>🇲🇲 MYANMAR CITY LIFE</b><br>
+🕒 အချိန်: <span id="clock">08:00</span><br>
+💵 လက်ကျန်ငွေ: <span id="money">5000</span> Ks<br>
+⚡ အားအင်: <span id="energy">100</span>%<br>
+🍜 ဗိုက်ဆာမှု: <span id="food">20</span>%
+</div>
+
+<div id="mission">
+<b>📋 ဒီနေ့လုပ်စရာ</b>
+<p id="task">ရုံးကို သွားပါ။</p>
+</div>
+
+<div id="help">
+WASD / Arrow = လမ်းလျှောက်<br>
+E = အပြန်အလှန်လုပ်ဆောင်ရန်
+</div>
+<button id="action">E - လုပ်ဆောင်ရန်</button>
+
+<canvas id="game"></canvas>
+
+<script>
+const c=document.getElementById("game");
+const ctx=c.getContext("2d");
+
+function resize(){
+ c.width=innerWidth;
+ c.height=innerHeight;
+}
+resize();
+onresize=resize;
+
+let player={x:180,y:330,speed:3};
+let money=5000,energy=100,food=20;
+let hour=8,min=0;
+let keys={};
+let mission=0;
+
+const places=[
+ {x:450,y:90,w:190,h:150,name:"ရုံး",sub:"OFFICE",color:"#8b9eb7",type:"office"},
+ {x:100,y:100,w:150,h:100,name:"လက်ဖက်ရည်ဆိုင်",sub:"TEA SHOP",color:"#b68a48",type:"tea"},
+ {x:720,y:330,w:170,h:130,name:"အိမ်",sub:"HOME",color:"#bd8064",type:"home"},
+ {x:720,y:80,w:160,h:120,name:"မုန့်ဟင်းခါးဆိုင်",sub:"FOOD SHOP",color:"#c89b50",type:"food"},
+ {x:400,y:440,w:150,h:110,name:"ဘုရား",sub:"PAGODA",color:"#d9b94e",type:"pagoda"}
+];
+
+onkeydown=e=>{keys[e.key.toLowerCase()]=true;
+ if(e.key.toLowerCase()==="e")interact()};
+onkeyup=e=>keys[e.key.toLowerCase()]=false;
+
+document.getElementById("action").onclick=interact;
+
+function interact(){
+ for(const p of places){
+  if(Math.hypot(player.x-(p.x+p.w/2),
+  player.y-(p.y+p.h/2))<120){
+   if(p.type==="office"){
+    if(mission===0){
+     mission=1;
+     document.getElementById("task").innerText=
+       "အလုပ်လုပ်ပြီး လစာရယူပါ။";
+    }else if(mission===1){
+     money+=25000;
+     energy-=15;
+     mission=2;
+     document.getElementById("task").innerText=
+       "လက်ဖက်ရည်ဆိုင်မှာ မနက်စာစားပါ။";
+    }else{
+     document.getElementById("task").innerText=
+       "ဒီနေ့ ရုံးအလုပ်ပြီးပါပြီ။";
+    }
+   }
+   if(p.type==="tea"||p.type==="food"){
+    if(money>=1500){
+     money-=1500;
+     food=Math.max(0,food-30);
+     document.getElementById("task").innerText=
+       "မြန်မာအစားအစာ စားပြီးပါပြီ။";
+    }
+   }
+   if(p.type==="home"){
+    energy=100;
+    document.getElementById("task").innerText=
+      "အိမ်မှာ အနားယူနေပါတယ်။";
+   }
+   if(p.type==="pagoda"){
+    document.getElementById("task").innerText=
+      "ဘုရားဖူးပြီးပါပြီ။";
+   }
+   return;
+  }
+ }
+}
+
+function update(){
+ if(keys.w||keys.arrowup)player.y-=player.speed;
+ if(keys.s||keys.arrowdown)player.y+=player.speed;
+ if(keys.a||keys.arrowleft)player.x-=player.speed;
+ if(keys.d||keys.arrowright)player.x+=player.speed;
+
+ player.x=Math.max(15,Math.min(c.width-15,player.x));
+ player.y=Math.max(15,Math.min(c.height-15,player.y));
+
+ min++;
+ if(min>=60){
+  min=0;hour++;
+  if(hour>=24)hour=0;
+  if(hour%3===0)food=Math.min(100,food+2);
+ }
+ document.getElementById("clock").innerText=
+ String(hour).padStart(2,"0")+":"+
+ String(min).padStart(2,"0");
+ document.getElementById("money").innerText=
+ money.toLocaleString();
+ document.getElementById("energy").innerText=energy;
+ document.getElementById("food").innerText=food;
+}
+
+function building(p){
+ ctx.fillStyle="#0003";
+ ctx.fillRect(p.x+6,p.y+8,p.w,p.h);
+ ctx.fillStyle=p.color;
+ ctx.fillRect(p.x,p.y,p.w,p.h);
+ ctx.strokeStyle="#eee";
+ ctx.lineWidth=3;
+ ctx.strokeRect(p.x,p.y,p.w,p.h);
+
+ ctx.fillStyle="#fff";
+ ctx.textAlign="center";
+ ctx.font="bold 17px Arial";
+ ctx.fillText(p.name,p.x+p.w/2,p.y+35);
+ ctx.font="12px Arial";
+ ctx.fillText(p.sub,p.x+p.w/2,p.y+55);
+
+ if(p.type==="office"){
+  for(let i=0;i<3;i++){
+   ctx.fillStyle="#d9e8ef";
+   ctx.fillRect(p.x+20+i*52,p.y+75,35,40);
+  }
+ }
+ if(p.type==="tea"||p.type==="food"){
+  ctx.fillStyle="#68452c";
+  ctx.fillRect(p.x+25,p.y+70,p.w-50,15);
+ }
+ if(p.type==="home"){
+  ctx.fillStyle="#6e4435";
+  ctx.beginPath();
+  ctx.moveTo(p.x-10,p.y);
+  ctx.lineTo(p.x+p.w/2,p.y-35);
+  ctx.lineTo(p.x+p.w+10,p.y);
+  ctx.fill();
+ }
+ if(p.type==="pagoda"){
+  ctx.fillStyle="#ffdf62";
+  ctx.beginPath();
+  ctx.moveTo(p.x+p.w/2,p.y-35);
+  ctx.lineTo(p.x+p.w/2-10,p.y);
+  ctx.lineTo(p.x+p.w/2+10,p.y);
+  ctx.fill();
+ }
+}
+
+function draw(){
+ ctx.clearRect(0,0,c.width,c.height);
+ ctx.fillStyle="#548b55";
+ ctx.fillRect(0,0,c.width,c.height);
+
+ // Road
+ ctx.fillStyle="#55595a";
+ ctx.fillRect(0,c.height/2-65,c.width,130);
+ ctx.fillRect(c.width/2-65,0,130,c.height);
+
+ ctx.strokeStyle="#e5d9aa";
+ ctx.lineWidth=3;
+ ctx.setLineDash([24,22]);
+ ctx.beginPath();
+ ctx.moveTo(0,c.height/2);
+ ctx.lineTo(c.width,c.height/2);
+ ctx.moveTo(c.width/2,0);
+ ctx.lineTo(c.width/2,c.height);
+ ctx.stroke();
+ ctx.setLineDash([]);
+
+ // Roadside trees
+ for(let i=0;i<18;i++){
+  let x=(i*137+40)%c.width;
+  let y=(i*193+70)%c.height;
+  ctx.fillStyle="#62462c";
+  ctx.fillRect(x-4,y,8,20);
+  ctx.fillStyle="#28663c";
+  ctx.beginPath();
+  ctx.arc(x,y,17,0,Math.PI*2);
+  ctx.fill();
+ }
+
+ places.forEach(building);
+
+ // YBS bus
+ ctx.fillStyle="#e9b83c";
+ ctx.fillRect(c.width/2-25,c.height/2-42,65,28);
+ ctx.fillStyle="#bfe0e9";
+ ctx.fillRect(c.width/2-18,c.height/2-37,20,13);
+ ctx.fillRect(c.width/2+7,c.height/2-37,20,13);
+ ctx.fillStyle="#222";
+ ctx.beginPath();
+ ctx.arc(c.width/2-12,c.height/2-12,6,0,7);
+ ctx.arc(c.width/2+27,c.height/2-12,6,0,7);
+ ctx.fill();
+ ctx.fillStyle="#fff";
+ ctx.font="10px Arial";
+ ctx.fillText("YBS",c.width/2+7,c.height/2-21);
+
+ // Employee: Shirt and Longyi
+ ctx.fillStyle="#262d46";
+ ctx.beginPath();
+ ctx.arc(player.x,player.y+12,11,0,7);
+ ctx.fill();
+ ctx.fillStyle="#eee";
+ ctx.fillRect(player.x-10,player.y-1,20,14);
+ ctx.fillStyle="#dfbd94";
+ ctx.beginPath();
+ ctx.arc(player.x,player.y-9,10,0,7);
+ ctx.fill();
+ ctx.fillStyle="#29201b";
+ ctx.beginPath();
+ ctx.arc(player.x,player.y-13,10,Math.PI,Math.PI*2);
+ ctx.fill();
+ ctx.fillStyle="#fff";
+ ctx.font="bold 11px Arial";
+ ctx.textAlign="center";
+ ctx.fillText("ဝန်ထမ်း",player.x,player.y-28);
+
+ // Interaction hint
+ ctx.fillStyle="#fff";
+ ctx.font="14px Arial";
+ for(const p of places){
+  if(Math.hypot(player.x-p.x-p.w/2,
+  player.y-p.y-p.h/2)<120){
+   ctx.fillText("E နှိပ်ပါ",player.x,player.y+40);
+  }
+ }
+}
+
+function loop(){
+ update();
+ draw();
+ requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
 </html>
